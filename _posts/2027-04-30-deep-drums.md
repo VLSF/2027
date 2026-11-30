@@ -484,7 +484,97 @@ Frustratingly enough, both regression and optimization work well! The difficulty
 <details class="tech-details" style="background: rgba(120, 140, 220, 0.12) !important; background-color: rgba(120, 140, 220, 0.12) !important; border: none !important; border-radius: 6px !important; padding: 0.75rem 0.75rem !important;" markdown="1">
 <summary style="background: transparent !important; background-color: transparent !important; cursor: pointer; font-weight: 400;">Hearing the shape of a triangle is a well-posed problem</summary>
 
-This is how we know that the problem is well-posed.
+Suppose we know that the drum is a triangle and have its complete Dirichlet spectrum. Then the eigenvalues determine the triangle up to congruence. The proof explains how to extract three geometric quantities from the spectrum. It also suggests an algorithm we can try when only finitely many eignevalues are available. <d-cite key="grieser2013hearing"></d-cite>
+
+**Where the three terms come from?**
+
+The eigenvalues that tell us how the drum vibrates also tell us how heat decays on it. In the heat equation, mode $k$ decays by a factor $\exp{(-t\lambda_k)}$. Their sum, the heat trace, has the following expansion as $t$ approaches zero:
+
+$$
+Z(t)=\sum_{k\geq1}e^{-t\lambda_k}
+=\frac{A}{4\pi t}
+-\frac{P}{8\sqrt{\pi t}}
++\frac{\pi\sum_i\theta_i^{-1}-1}{24}
++O(e^{-\kappa/t}).
+$$
+
+Here $A$ is the area, $P$ the perimeter, and $\theta_i$ the three interior angles.
+
+The three terms come from three local geometries. On the plane, a unit heat pulse at $y$ gives the Gaussian $(4\pi t)^{-1}\exp{(-\|x-y\|^2/(4t))}$. Its integral over the plane is one. At $x=y$, the exponential is one, so integrating the diagonal value $1/(4\pi t)$ over the triangle gives the area term. 
+
+Near a straight edge, we subtract the contribution of a reflected source to make the temperature zero on the boundary. For a point at distance $d$ from the edge, its reflection is $2d$ away, so the diagonal correction contains $\exp{(-(2d)^2/(4t))}=\exp{(-d^2/t)}$. The correction is concentrated within distance of order $\sqrt{t}$ from the edge. Integrating it across that strip gives the perimeter term.
+
+At a corner, the corresponding local model's contribution depends on its opening angle. Adding the three contributions gives the constant term. <d-cite key="vandenberg1988heat"></d-cite>
+
+With the full spectrum, we can extract the coefficients one by one. Multiplying by $t$ and taking the limit gives the are coefficient. After subtracting the area term, multiplying by $\sqrt{t}$ gives the perimeter coefficient in the limit. Subtracting both terms leaves a contant, which gives the sum of inverse angles.
+
+**Which triplets of coefficients describe a triangle?**
+
+In our numerical experiment, we compute $Z_K (t) = \sum_{k=1}^K\exp{(-t\lambda_k)}$ at a set of times and fit the three coefficients by least squares. The fitted values give estimates of $A$, $P$, and $G=\sum_i 1/\theta_i$. To recover the angles we use a second shape invariant, $F=P^2/(4A)$, which stays the same when triangle is scaled.
+
+For a fixed $G$, the possible ordered angle triplets lie on an arc. At one endpoint the two smaller angles are equal, and at the other the two larger angles are equal. The quantity $F$ varies strictly monotonically along this arc, so the endpoints give a bounded interval of compatible values of $F$. This is a bound on shape at fixed $G$. The full set of a coefficient triplets is unbounded because the triangle can be scaled. If the fitted $F$ lies in the interval, a one-dimensional root search recovers the angles, and the perimeter fixes the side lengths.
+
+<d-figure>
+  <iframe
+    src="{{ 'assets/html/2027-04-30-deep-drums/heat-trace-feasible-region.html' | relative_url }}"
+    width="100%"
+    height="390"
+    style="border: none; overflow: hidden; border-radius: 8px;"
+    loading="lazy"
+    title="Feasible triangle coefficients and the isosceles boundaries">
+  </iframe>
+</d-figure>
+
+**Why the constrained fit becomes isosceles?**
+
+What if the free fit gives coefficients that no triangle can realise? We can still minimise the same trace error over feasible triangles. Let $X$ be the least-squares design matrix, with rows $(1/t_j, 1/\sqrt{t_j}, 1)$, let $z$ contain the sampled trace, and let $\widehat{c}$ be the free fit. Then the squared loss satisfies
+
+$$
+L(c)=\|Xc-z\|^2=L(\hat c)+\|X(c-\hat c)\|^2.
+$$
+
+So the constrained fit finds the feasible triple closest to $\widehat{c}$ in the metric set by the sampled times. If $\widehat{c}$ is outside the feasible set, any interior candidate can move a little towards it, stay feasible, and reduce the loss. An attained minimum with positive size must therefore lie on the boundary.
+
+Scalene triangles give interior points because small changes in their angles and scale can move the three coefficients locally in independent directions. At positive size, the boundary consists of isosceles triangles, including the equilateral case. This is why the fallback becomes isosceles even when the reference shape is scalene. The argument applies to the same loss even if the optimiser searches over all triangles.
+
+**How much heat trace is missing?**
+
+Weyl's law <d-cite key="ivrii2016weyls"></d-cite> says that the eigenvalues grow roughly like $4\pi k/A$, so high modes have an average density of $A/(4\pi)$ per unit of eigenvalue. Starting from the last observed eigenvalue $\lambda_K$, we can integrate the heat weights against that density to estimate the missing tail:
+
+$$
+T_K(t)=\sum_{k>K}e^{-t\lambda_k}
+\approx \frac{A}{4\pi}\int_{\lambda_K}^\infty e^{-ts}\,ds
+=\frac{A}{4\pi t}e^{-t\lambda_K}.
+$$
+
+The exponential measures suppression at the cutoff, and the prefactor accounts for the many terms beyond it. Even a tail that is tiny relative to the whole trace can shift the fitted corner coefficient, which is estimated alongside the much larger area and perimeter terms.
+
+We also tried a two-term Weyl correction. It uses the perimeter term in the counting function, $N(s) \approx As/(4\pi)-P\sqrt{s}/(4\pi)$, to refine the tail estimate. Since the cutoff $\lambda_K$ is observed and the estimated tail is linear in $A$ and $P$, we can subtract it from the fitted trace model and still solve a linear least-squares problem.
+
+**Choosing the time window**
+
+Two effects compete. The three-term expansion improves at shorter times, and the missing modes carry more weight there. A useful, starting point for the lower endpoint is $x=t_{min}\lambda_K$. Using $A\lambda_K/(4\pi)\approx K$, the leading tail estimate at $t_{min}$ is roughly $Ke^{-x}/x$. This gives a way to screen candidate times for truncation error. We can then compare the fitted coefficients accross neighboring windows while keeping the upper endpoint within the range where the short-time expansion is accurate.
+
+We computed $60,000$ numerical eigenvalues for each of the $100$ held-out triangles. Every fit used $100$ logarithmically spared times. A reconstruction passed if its relative vertex error after alignment was at most $2\%$.
+
+| Fit | Time window | Compatible fits | Reconstructions within 2% |
+|---|---|---:|---:|
+| Three-term fit | $$[10^{-4},\,2\cdot10^{-4}]$$ | 51 | 36 |
+| With two-term Weyl correction | $$[10^{-4},\,2\cdot10^{-4}]$$ | 70 | 48 |
+| Three-term fit, shifted window | $$[0.005,\,0.01]$$ | 97 | 97 |
+
+The last row was the best window in a sweep on those same triangles. One of triangles in the set shows what the shift can do in a single case. On the original window $t_{min}\lambda_K \approx 11.13$, the fitted corner coefficient was incompatible with a triangle, and the isosceles fallback gave $24.86\%$ error. Shifting to time interval $[2.5\cdot 10^{-4}, 5 \cdot 10^{-4}]$ raised the cutoff exponent to $27.83$. The same eigenvalues then gave a strict scalene reconstruction with $0.0068\%$ eror. Here the incompatible fit diagnosed a problem with the window. Changing the times was enough to recover the shape.
+
+<d-figure>
+  <iframe
+    src="{{ 'assets/html/2027-04-30-deep-drums/heat-trace-time-window.html' | relative_url }}"
+    width="100%"
+    height="390"
+    style="border: none; overflow: hidden; border-radius: 8px;"
+    loading="lazy"
+    title="Reconstructing the same triangle at different time windows">
+  </iframe>
+</d-figure>
 
 </details>
 
