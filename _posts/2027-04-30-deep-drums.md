@@ -119,16 +119,14 @@ While the inverse problem is notoriously difficult, the forward problem is fairl
 <details class="tech-details" style="background: rgba(120, 140, 220, 0.12) !important; background-color: rgba(120, 140, 220, 0.12) !important; border: none !important; border-radius: 6px !important; padding: 0.75rem 0.75rem !important;" markdown="1">
 <summary style="background: transparent !important; background-color: transparent !important; cursor: pointer; font-weight: 400;">Solution of the forward problem: computing the spectrum of the drum from its boundary</summary>
 
-Let $\Gamma$ be the polygon enclosed by the drum's boundary. We start with $-\Delta u = \lambda u$ in $\Gamma$ and $u=0$ on $\partial \Gamma$. $\Gamma$ is divided into triangles. For each interior mesh vertex $p_i$, we define a basis function $\psi_i$ by setting its value to one at $p_i$ and to zero at every other vertex, then linearly interpolating those values over each triangle. The function $\psi_i$ is continuous across the mesh because the two triangles sharing an edge interpolate the same endpoint values. Along the boundary, it vanishes because the values at both endpoints of every boundary edge are zero.
+Let $\Gamma$ be the polygon enclosed by the drum's boundary. We start with $-\Delta u = \lambda u$ in $\Gamma$ and $u=0$ on $\partial \Gamma$. We divide $\Gamma$ into triangles. For each interior mesh vertex $p_i$, we define a basis function $\psi_i$ by setting its value to one at $p_i$ and to zero at every other vertex, then linearly interpolating those values over each triangle. The two triangles sharing an edge interpolate the same endpoint values, so $\psi_i$ is continuous across the mesh. It vanishes along each boundary edge because both endpoint values are zero.
 
-On a mesh of size $h$, we approximate a vibration mode $u$ by a linear combination of these basis functions
+On a mesh of size $h$, we approximate a vibration mode $u$ by a linear combination of these basis functions. The unknown coefficients $u_i$ give the values of the approximate mode at the interior mesh vertices.
 
 $$
 u_h(x,y)=\sum_i u_i\,\psi_i(x,y),
 \qquad u_i=u_h(p_i).
 $$
-
-The coefficients $u_i$ are the unknowns.
 
 Multiplying the differential equation by a test function $v$ that also vanishes on the boundary and integrating by parts gives the weak formulation
 
@@ -154,9 +152,9 @@ $$
 \lambda_h\sum_j u_j\underbrace{\int_\Gamma\psi_i\psi_j\,\mathrm dx\,\mathrm dy}_{M_{ij}}.
 $$
 
-Collecting these equations gives $K\mathbf u=\lambda_h M\mathbf u$. The coefficient vector $\mathbf u=(u_1,\ldots,u_n)^T$ determines $u_h$, and $n$ is the number of interior mesh vertices. The eigenvalue $\lambda_h$ from this matrix problem approximates an eigenvalue $\lambda$ of the original drum.
+Collecting these equations gives the generalized eigenvalue problem $K\mathbf u=\lambda_h M\mathbf u$, with stiffness matrix $K$ and mass matrix $M$. The coefficient vector $\mathbf u=(u_1,\ldots,u_n)^T$ determines $u_h$, and $n$ is the number of interior mesh vertices. An eigenvalue $\lambda_h$ of this matrix problem approximates an eigenvalue $\lambda$ of the original drum.
 
-We compute the integrals triangle by triangle. On a triangle $T$ of area $A_T$, let $N_i$ be the linear interpolant with value one at local vertex $i$ and zero at the other two. Since the gradients are constant on $T$, the local stiffness entries are
+We compute the integrals triangle by triangle. On a triangle $T$ of area $A_T$, let $N_i$ be the linear interpolant with value one at local vertex $i$ and zero at the other two. If local vertex $i$ is the interior mesh vertex $p_j$, then $N_i$ is the restriction of $\psi_j$ to $T$. Since the gradients are constant on $T$, the local stiffness entries are
 
 $$
 K^{(T)}_{ij}=A_T\,\nabla N_i\cdot\nabla N_j.
@@ -173,9 +171,9 @@ M^{(T)}=\frac{A_T}{12}
 \end{pmatrix}.
 $$
 
-We add each triangle's contribution at the corresponding mesh vertex indices. The matrices are sparse because an entry can receive a contribution only when its two vertices belong to the same triangle.
+We assemble the matrices by adding each triangle's entries at the corresponding mesh vertex indices. An entry can receive a contribution only when its two vertices share a triangle, so both matrices are sparse.
 
-Solving $K\mathbf u=\lambda_h M\mathbf u$ gives one eigenvalue per interior mesh vertex, counting multiplicities. We order them as $\lambda\_{1,h}\leq\lambda\_{2,h}\leq\cdots$. We retain the $p$ smallest eigenvalues to approximate the drum's first $p$ eigenvalues.
+The matrix problem has $n$ eigenvalues, counting multiplicities. We order them as $\lambda\_{1,h}\leq\lambda\_{2,h}\leq\cdots$ and retain the $p$ smallest as approximations to the drum's first $p$ eigenvalues.
 
 </details>
 
@@ -229,7 +227,7 @@ That being said, a working implementation requires welding the symmetries into t
 <details class="tech-details" style="background: rgba(120, 140, 220, 0.12) !important; background-color: rgba(120, 140, 220, 0.12) !important; border: none !important; border-radius: 6px !important; padding: 0.75rem 0.75rem !important;" markdown="1">
 <summary style="background: transparent !important; background-color: transparent !important; cursor: pointer; font-weight: 400;">Symmetry groups, invariant and equivariant maps, the distance between drums</summary>
 
-The boundary is written as $X=(\mathbf x_1, \cdots, \mathbf x_N)$, where $\mathbf x_i$ for $i\in\lbrace 1,\ldots,N\rbrace$ are the vertices, listed in the order we encounter them around the drum. The Euclidean group $E(2)$ acts on the coordinates by mapping each vertex as
+Write the boundary as $X=(\mathbf x_1, \cdots, \mathbf x_N)$. The vertices $\mathbf x_i$, indexed by $i\in\lbrace 1,\ldots,N\rbrace$, appear in the order we encounter them around the drum. The Euclidean group $E(2)$ acts on the coordinates by sending each vertex to
 
 $$
 \mathbf x_i'=Q\mathbf x_i + \mathbf t, \quad Q^TQ=I.
@@ -241,9 +239,9 @@ The dihedral group $D_N$ acts on the vertex list. We can start at any of the $N$
 
 **Invariant and equivariant maps.**
 
-A map $f$ is invariant under a transformation $g$ if $f(gX)=f(X)$. The Dirichlet spectrum is an example, since moving or relabeling the drum leaves its eigenvalues unchanged.
+A map $f$ is invariant under a transformation $g$ if $f(gX)=f(X)$. The Dirichlet spectrum is invariant under both groups because moving the drum or relabeling its vertices leaves its eigenvalues unchanged.
 
-A map is equivariant if transforming the input also transforms the output in a prescribed way. For example, let $\boldsymbol\delta_i$ be the displacement vector assigned to vertex $\mathbf x_i$. Rotating or reflecting the drum by $Q$ sends that vector to $Q\boldsymbol\delta_i$.
+A map is equivariant if transforming the input also transforms the output in a prescribed way. For example, let $\boldsymbol\delta_i$ be the displacement vector assigned to vertex $\mathbf x_i$. Rotating or reflecting the drum by $Q$ sends that vector to $Q\boldsymbol\delta_i$. Relabeling the vertices carries each displacement along with its vertex.
 
 **Comparing two drums.**
 
@@ -253,7 +251,7 @@ $$
 \sum_{i=1}^N \|\mathbf y_i - Q_\pi \widehat{\mathbf y}_{\pi(i)}\|_2^2.
 $$
 
-This step is called orthogonal Procrustes alignment. Once the vertices are aligned, we divide each displacement by the distance of its reference vertex from the mean vertex position. We average the resulting errors and take the smallest mean over all orderings.
+This step is called orthogonal Procrustes alignment. For each ordering, we then divide each aligned displacement by the distance of its reference vertex from the mean vertex position and average the resulting ratios. The reconstruction error is the smallest of these averages.
 
 $$
 e(\widehat X,X)
@@ -264,14 +262,14 @@ e(\widehat X,X)
 {\|\mathbf y_i\|_2}.
 $$
 
-Centering removes translations. The alignment accounts for rotations and reflections, and the minimum accounts for vertex order.
+Centering removes translations. The alignment accounts for rotations and reflections, and the minimum accounts for vertex order. The denominators come from the reference drum, so exchanging the two drums can change the error.
 
 </details>
 
 <details class="tech-details" style="background: rgba(120, 140, 220, 0.12) !important; background-color: rgba(120, 140, 220, 0.12) !important; border: none !important; border-radius: 6px !important; padding: 0.75rem 0.75rem !important;" markdown="1">
 <summary style="background: transparent !important; background-color: transparent !important; cursor: pointer; font-weight: 400;">Ring transformers: invariant and equivariant architectures</summary>
 
-The Ring Transformer takes a closed polygon $X=(\mathbf x_1, \cdots, \mathbf x_N)$ and a vector $\mathbf c$ containing additional information (the measured spectrum in this case). Each model uses a fixed number of vertices $N$. The architecture has two outputs. The invariant output describes the polygon with a score that stays the same under the symmetries described above. The equivariant output assigns a displacement vector to each vertex. These vectors rotate and reflect with the polygon, follow their vertices when we relabel them, and stay the same when we translate the polygon.
+The Ring Transformer takes a closed polygon $X=(\mathbf x_1, \cdots, \mathbf x_N)$ with a fixed number of vertices $N$ and a context vector $\mathbf c$ representing the measured spectrum. It returns an invariant score for the whole polygon and an equivariant displacement vector for each vertex. The score stays the same under the symmetries described above. The displacements rotate and reflect with the polygon, follow their vertices when we relabel them, and stay the same when we translate the polygon.
 
 **Removing dependence on the drum's position and orientation.**
 
@@ -285,7 +283,7 @@ $$
 G_{ij}=\mathbf y_i^T\mathbf y_j.
 $$
 
-If we transform every vertex by $\mathbf x^{\prime}\_i=Q\mathbf x_i+\mathbf t$, where $Q$ is a rotation or reflection matrix, then the mean transforms by the same rule. Subtracting it cancels $\mathbf t$ and gives $\mathbf y^{\prime}\_i=Q\mathbf y_i$. Taking dot products removes the dependence on $Q$ as well, since
+If we transform every vertex by $\mathbf x^{\prime}\_i=Q\mathbf x_i+\mathbf t$, where $Q$ is a rotation or reflection matrix, the mean follows the same transformation. Centering therefore cancels $\mathbf t$ and gives $\mathbf y^{\prime}\_i=Q\mathbf y_i$. The dot products also stay the same because $Q$ is orthogonal.
 
 $$
 G'_{ij}=(Q\mathbf y_i)^T(Q\mathbf y_j)
@@ -313,7 +311,7 @@ $$
 A_{ij}=\frac{\mathbf q_i^T\mathbf k_j}{\sqrt d}+B_{ij},
 $$
 
-where $\mathbf q_i$ and $\mathbf k_j$ are learned projections of the tokens and $d$ is their dimension. The scores for a given query are passed through a softmax over the keys to obtain the attention weights. The bias $B\_{ij}$ gives the head access to the relative positions of the tokens before this softmax.
+Here $\mathbf q_i$ and $\mathbf k_j$ are learned projections of the tokens, each of dimension $d$ within the head. For a given query, a softmax over the keys turns the scores into attention weights. The bias $B\_{ij}$ encodes the relative positions of the tokens in the scores.
 
 For two vertex tokens, we use $B\_{ij} = b\_{(j-i) \bmod N}$. Offset $0$ means the same vertex, $1$ means the next vertex along the boundary, and $N-1$ means the previous vertex. The vertex block of $B$ is circulant, meaning each row is the preceding row shifted by one position with wraparound. For $N=3$, the full bias matrix is
 
@@ -329,7 +327,7 @@ $$
 
 The first row and column belong to the context token. It has a bias $\gamma$ for attending to itself, a shared bias $\alpha$ for attending to any vertex, and a shared bias $\beta$ for receiving attention from any vertex. These parameters are learned separately for each attention head and layer.
 
-Under a cyclic relabeling, the indices $i$ and $j$ both shift by the same amount, so their difference stays the same. Each pair of vertex tokens therefore keeps its bias, and the context biases are unchanged because they are shared across vertices. The attention weights and their weighted sums follow the relabeling. The remaining operations in each layer act on each token in the same way, so the final vertex tokens shift together and the final context token stays fixed.
+Under a cyclic relabeling, the indices $i$ and $j$ shift together, so their difference modulo $N$ stays the same. Each pair of vertex tokens keeps its bias, and the biases involving the context token are shared across vertices. The attention weights and their weighted sums follow the relabeling. The remaining operations act on each token in the same way, so the final vertex tokens shift together and the final context token keeps the same value.
 
 **Reading out the two outputs.**
 
@@ -351,9 +349,7 @@ $$
 \end{aligned}
 $$
 
-In each row, the first coefficient multiplies the centered position of the current vertex, the second multiplies that of the next vertex, and the third completes the loop.
-
-If the same triangle is written in the order $(\mathbf x_2,\mathbf x_3,\mathbf x_1)$, the old second vertex token is now first, so it supplies the old second row of coefficients. Those coefficients still multiply $\mathbf y_2,\mathbf y_3,\mathbf y_1$ in that order. The first output in the new numbering is therefore $\boldsymbol\delta^{\prime}\_1=\boldsymbol\delta_2$. The full vector output becomes $(\boldsymbol\delta_2,\boldsymbol\delta_3,\boldsymbol\delta_1)$, and the polygon-level output $z$ stays the same.
+Writing the same triangle in the order $(\mathbf x_2,\mathbf x_3,\mathbf x_1)$ moves the second vertex token into the first position. Its coefficients still multiply $\mathbf y_2,\mathbf y_3,\mathbf y_1$ in that order, so the first output becomes $\boldsymbol\delta^{\prime}\_1=\boldsymbol\delta_2$. The full vector output becomes $(\boldsymbol\delta_2,\boldsymbol\delta_3,\boldsymbol\delta_1)$, and the polygon-level output $z$ stays the same.
 
 A rotation or reflection $Q$ leaves the coefficients $a\_{i,k}$ unchanged and sends each centered vertex vector $\mathbf y_j$ to $Q\mathbf y_j$. Applying this to the sum gives $Q\boldsymbol\delta_i$. A translation leaves the centered vertices unchanged, so it leaves the output vectors unchanged as well.
 
@@ -412,15 +408,15 @@ Once the distance between drums is properly defined (see above), standard first-
 <details class="tech-details" style="background: rgba(120, 140, 220, 0.12) !important; background-color: rgba(120, 140, 220, 0.12) !important; border: none !important; border-radius: 6px !important; padding: 0.75rem 0.75rem !important;" markdown="1">
 <summary style="background: transparent !important; background-color: transparent !important; cursor: pointer; font-weight: 400;">Transformer for the regression problem</summary>
 
-The regression model $U\_{\theta}$ takes the $p=30$ eigenvalues of a triangular drum and predicts three vertices $(\widehat{\mathbf x}\_1,\widehat{\mathbf x}\_2,\widehat{\mathbf x}\_3)$. A learned projection maps the entire spectrum to one token with $128$ features. We append three learned vertex tokens, one for each position in the output list. Each vertex token starts from its own learned vector, shared across input spectra, and acquires information about the particular drum through attention.
+The regression model $U\_{\theta}$ takes the $p=30$ eigenvalues of a triangular drum and predicts three vertices $(\widehat{\mathbf x}\_1,\widehat{\mathbf x}\_2,\widehat{\mathbf x}\_3)$. A learned projection maps the entire spectrum to one token with $128$ features. We append three learned vertex tokens, one per output vertex. The model uses the same three initial vectors for every spectrum.
 
-The four tokens pass through five Transformer blocks with four attention heads each. Every token can attend to all four, so the vertex tokens can use the spectrum and exchange information with one another. Each block applies self-attention and a feed-forward network in succession, with normalization before each operation and a residual connection around it. After the last block, the three vertex tokens are normalized and the same linear readout is applied to each. The readout gives two coordinates per token, so one evaluation of $U\_{\theta}$ produces one triangle.
+The four tokens pass through five Transformer blocks with four attention heads each. Every token can attend to all four, so the vertex tokens can use the spectrum and exchange information with one another. Each block applies self-attention and a feed-forward network in succession, with normalization before each operation and a residual connection around it. After the last block, we normalize the three vertex tokens and apply the same linear readout to each. The readout gives two coordinates per token, so one evaluation of $U\_{\theta}$ produces one triangle.
 
 **Training with the drum's symmetries.**
 
-The same spectrum can describe a triangle at any position or orientation and with any choice of starting vertex or traversal direction. To compare a prediction with its target, we first subtract the mean vertex position from each. Let $\mathbf y_i$ and $\widehat{\mathbf y}\_i$ denote the centered target and predicted vertices, respectively.
+The spectrum leaves the triangle's position, orientation, and vertex order undetermined. To compare a prediction with its target, we first subtract the mean vertex position from each. Let $\mathbf y_i$ and $\widehat{\mathbf y}\_i$ denote the centered target and predicted vertices, respectively.
 
-For each of the six vertex orderings $\pi\in D_3$, we find the rotation or reflection $Q\_{\pi}$ that minimizes the sum of squared distances between the corresponding vertices. This is the orthogonal Procrustes alignment. After alignment, we divide each vertex displacement by the distance of the corresponding target vertex from its center and take the mean. The loss for the triangle is
+For each of the six vertex orderings $\pi\in D_3$, we use the orthogonal Procrustes alignment described above to obtain the rotation or reflection $Q\_{\pi}$. The loss for one triangle is the smallest relative vertex error over those six orderings.
 
 $$
 \mathcal L_{\theta}
@@ -431,7 +427,7 @@ $$
 {\|\mathbf y_i\|_2}.
 $$
 
-The alignment preserves the size of the predicted triangle. This loss is averaged over the training examples to obtain the regression objective above.
+The alignment preserves the size of the predicted triangle. The regression objective above averages this loss over the training examples.
 
 </details>
 
@@ -479,7 +475,7 @@ Learned models, also called surrogate models or operators, are often much cheape
 <details class="tech-details" style="background: rgba(120, 140, 220, 0.12) !important; background-color: rgba(120, 140, 220, 0.12) !important; border: none !important; border-radius: 6px !important; padding: 0.75rem 0.75rem !important;" markdown="1">
 <summary style="background: transparent !important; background-color: transparent !important; cursor: pointer; font-weight: 400;">How we train the surrogate model; optimization trajectory examples</summary>
 
-Optimization for the surrogate model trained on $900$ samples.
+Shape optimization using a surrogate trained on $900$ samples.
 <d-figure>
   <iframe
     src="{{ 'assets/html/2027-04-30-deep-drums/drum_optimization_animation_surrogate_1000.html' | relative_url }}"
@@ -492,7 +488,7 @@ Optimization for the surrogate model trained on $900$ samples.
 </d-figure>
 
 
-Optimization for the surrogate model trained on $5000$ samples.
+Shape optimization using a surrogate trained on $5000$ samples.
 <d-figure>
   <iframe
     src="{{ 'assets/html/2027-04-30-deep-drums/drum_optimization_animation_surrogate_5000.html' | relative_url }}"
@@ -522,13 +518,13 @@ Let's compare the three methods in an obligatory conference table. The metrics w
 Frustratingly enough, both regression and optimization work well! The difficulty of inverse problems is nowhere to be seen. The reason is that for triangles, the inverse problem is well-posed.
 
 <details class="tech-details" style="background: rgba(120, 140, 220, 0.12) !important; background-color: rgba(120, 140, 220, 0.12) !important; border: none !important; border-radius: 6px !important; padding: 0.75rem 0.75rem !important;" markdown="1">
-<summary style="background: transparent !important; background-color: transparent !important; cursor: pointer; font-weight: 400;">Hearing the shape of a triangle is a well-posed problem</summary>
+<summary style="background: transparent !important; background-color: transparent !important; cursor: pointer; font-weight: 400;">How the complete spectrum determines a triangle</summary>
 
-Suppose we know that the drum is a triangle and have its complete Dirichlet spectrum. Then the eigenvalues determine the triangle up to congruence. The proof explains how to extract three geometric quantities from the spectrum. It also suggests an algorithm we can try when only finitely many eignevalues are available. <d-cite key="grieser2013hearing"></d-cite>
+If we know that the drum is a triangle, its complete Dirichlet spectrum determines it up to congruence. The proof recovers three geometric quantities from the spectrum. It also suggests an algorithm to try when we have only finitely many eigenvalues. <d-cite key="grieser2013hearing"></d-cite>
 
-**Where the three terms come from?**
+**Where do the three terms come from?**
 
-The eigenvalues that tell us how the drum vibrates also tell us how heat decays on it. In the heat equation, mode $k$ decays by a factor $\exp{(-t\lambda_k)}$. Their sum, the heat trace, has the following expansion as $t$ approaches zero:
+The eigenvalues that tell us how the drum vibrates also tell us how heat decays on it. In the heat equation, mode $k$ decays by a factor $\exp{(-t\lambda_k)}$. The sum of these decay factors is the heat trace. As $t$ approaches zero, it has the expansion
 
 $$
 Z(t)=\sum_{k\geq1}e^{-t\lambda_k}
@@ -542,17 +538,17 @@ Here $A$ is the area, $P$ the perimeter, and $\theta_i$ the three interior angle
 
 The three terms come from three local geometries. On the plane, a unit heat pulse at $y$ gives the Gaussian $(4\pi t)^{-1}\exp{(-\lVert x-y\rVert^2/(4t))}$. Its integral over the plane is one. At $x=y$, the exponential is one, so integrating the diagonal value $1/(4\pi t)$ over the triangle gives the area term.
 
-Near a straight edge, we subtract the contribution of a reflected source to make the temperature zero on the boundary. For a point at distance $d$ from the edge, its reflection is $2d$ away, so the diagonal correction contains $\exp{(-(2d)^2/(4t))}=\exp{(-d^2/t)}$. The correction is concentrated within distance of order $\sqrt{t}$ from the edge. Integrating it across that strip gives the perimeter term.
+Near a straight edge, we subtract the contribution of a reflected source to make the temperature zero on the boundary. For a point at distance $d$ from the edge, its reflection is $2d$ away, so the diagonal correction contains $\exp{(-(2d)^2/(4t))}=\exp{(-d^2/t)}$. The correction is concentrated within a distance of order $\sqrt{t}$ from the edge. Integrating it across that strip gives the perimeter term.
 
 At a corner, the corresponding local model's contribution depends on its opening angle. Adding the three contributions gives the constant term. <d-cite key="vandenberg1988heat"></d-cite>
 
-With the full spectrum, we can extract the coefficients one by one. Multiplying by $t$ and taking the limit gives the are coefficient. After subtracting the area term, multiplying by $\sqrt{t}$ gives the perimeter coefficient in the limit. Subtracting both terms leaves a contant, which gives the sum of inverse angles.
+With the full spectrum, we can extract the coefficients one by one. Multiplying the trace by $t$ and taking the limit gives the area coefficient. After subtracting the area term, we multiply by $\sqrt{t}$ and take the limit again to get the perimeter coefficient. Subtracting both terms from the trace and taking the limit gives the corner coefficient, from which we recover the sum of the reciprocals of the interior angles.
 
 **Which triplets of coefficients describe a triangle?**
 
-In our numerical experiment, we compute $Z_K (t) = \sum\_{k=1}^K\exp{(-t\lambda_k)}$ at a set of times and fit the three coefficients by least squares. The fitted values give estimates of $A$, $P$, and $G=\sum_i 1/\theta_i$. To recover the angles we use a second shape invariant, $F=P^2/(4A)$, which stays the same when triangle is scaled.
+In our numerical experiment, we compute $Z_K(t) = \sum\_{k=1}^K\exp{(-t\lambda_k)}$ at a set of times and fit the three coefficients by least squares. The fitted values give estimates of $A$, $P$, and $G=\sum_i 1/\theta_i$. To recover the angles, we also use the shape invariant $F=P^2/(4A)$, which stays the same when the triangle is scaled.
 
-For a fixed $G$, the possible ordered angle triplets lie on an arc. At one endpoint the two smaller angles are equal, and at the other the two larger angles are equal. The quantity $F$ varies strictly monotonically along this arc, so the endpoints give a bounded interval of compatible values of $F$. This is a bound on shape at fixed $G$. The full set of a coefficient triplets is unbounded because the triangle can be scaled. If the fitted $F$ lies in the interval, a one-dimensional root search recovers the angles, and the perimeter fixes the side lengths.
+For a fixed $G>9/\pi$, the possible ordered angle triplets lie on an arc. At one endpoint the two smaller angles are equal, and at the other the two larger angles are equal. The quantity $F$ varies strictly monotonically along the arc, so the endpoints bound the interval of compatible values of $F$. At $G=9/\pi$, the only compatible shape is equilateral. The full set of coefficient triplets is unbounded because the triangle can be scaled. When the fitted coefficients are compatible, we recover the triangle directly from them. For $G>9/\pi$, a one-dimensional root search recovers the angles, and the perimeter fixes the side lengths. We call this procedure strict inversion.
 
 <d-figure>
   <iframe
@@ -565,17 +561,17 @@ For a fixed $G$, the possible ordered angle triplets lie on an arc. At one endpo
   </iframe>
 </d-figure>
 
-**Why the constrained fit becomes isosceles?**
+**Why does the constrained fit give an isosceles triangle?**
 
-What if the free fit gives coefficients that no triangle can realise? We can still minimise the same trace error over feasible triangles. Let $X$ be the least-squares design matrix, with rows $(1/t_j, 1/\sqrt{t_j}, 1)$, let $z$ contain the sampled trace, and let $\widehat{c}$ be the free fit. Then the squared loss satisfies
+What if the unconstrained fit gives coefficients that no triangle can realize? We can still minimize the same trace error over feasible triangles. The least-squares design matrix $X$ has rows $(1/t_j, 1/\sqrt{t_j}, 1)$, and $z$ contains the sampled trace. Writing the unconstrained fit as $\hat c$, we can decompose the squared loss as
 
 $$
 L(c)=\|Xc-z\|^2=L(\hat c)+\|X(c-\hat c)\|^2.
 $$
 
-So the constrained fit finds the feasible triple closest to $\widehat{c}$ in the metric set by the sampled times. If $\widehat{c}$ is outside the feasible set, any interior candidate can move a little towards it, stay feasible, and reduce the loss. An attained minimum with positive size must therefore lie on the boundary.
+The constrained fit finds the feasible triple closest to $\hat c$ in the metric set by the sampled times. If $\hat c$ lies outside the feasible set, a small step from any interior candidate toward it stays feasible and reduces the loss. Any attained minimum with positive size must therefore lie on the boundary.
 
-Scalene triangles give interior points because small changes in their angles and scale can move the three coefficients locally in independent directions. At positive size, the boundary consists of isosceles triangles, including the equilateral case. This is why the fallback becomes isosceles even when the reference shape is scalene. The argument applies to the same loss even if the optimiser searches over all triangles.
+Scalene triangles give interior points because small changes in their angles and scale can move the three coefficients locally in independent directions. Any nondegenerate triangle on the boundary must therefore be isosceles, with the equilateral case included. This explains why the fallback can return an isosceles triangle for a scalene reference, even if the optimizer searches over all triangles.
 
 **How much heat trace is missing?**
 
@@ -589,21 +585,21 @@ $$
 
 The exponential measures suppression at the cutoff, and the prefactor accounts for the many terms beyond it. Even a tail that is tiny relative to the whole trace can shift the fitted corner coefficient, which is estimated alongside the much larger area and perimeter terms.
 
-We also tried a two-term Weyl correction. It uses the perimeter term in the counting function, $N(s) \approx As/(4\pi)-P\sqrt{s}/(4\pi)$, to refine the tail estimate. Since the cutoff $\lambda_K$ is observed and the estimated tail is linear in $A$ and $P$, we can subtract it from the fitted trace model and still solve a linear least-squares problem.
+We also tried a two-term Weyl correction. It uses the perimeter term in the counting function, $N(s) \approx As/(4\pi)-P\sqrt{s}/(4\pi)$, to refine the tail estimate. We subtract the estimated tail from the three-term model and fit the result to the truncated trace. With the observed cutoff $\lambda_K$ fixed, the correction is linear in $A$ and $P$, so the fit remains a linear least-squares problem.
 
 **Choosing the time window**
 
-Two effects compete. The three-term expansion improves at shorter times, and the missing modes carry more weight there. A useful, starting point for the lower endpoint is $x=t\_{min}\lambda_K$. Using $A\lambda_K/(4\pi)\approx K$, the leading tail estimate at $t\_{min}$ is roughly $Ke^{-x}/x$. This gives a way to screen candidate times for truncation error. We can then compare the fitted coefficients accross neighboring windows while keeping the upper endpoint within the range where the short-time expansion is accurate.
+Two effects compete. At shorter times, the three-term expansion is more accurate, and the missing modes carry more weight. For a candidate lower endpoint, let $x=t\_{min}\lambda_K$. Using $A\lambda_K/(4\pi)\approx K$, we can use the leading tail estimate $Ke^{-x}/x$ to screen candidate times for truncation error. We can then compare the fitted coefficients across neighboring windows while keeping the upper endpoint within the range where the short-time expansion is accurate.
 
-We computed $60,000$ numerical eigenvalues for each of the $100$ held-out triangles. Every fit used $100$ logarithmically spared times. A reconstruction passed if its relative vertex error after alignment was at most $2\%$.
+We computed $60,000$ numerical eigenvalues for each of the $100$ held-out triangles. Every fit used $100$ logarithmically spaced times. The table counts compatible fits and strict reconstructions with a relative vertex error of at most $2\%$ after alignment. Both counts are out of all $100$ triangles.
 
-| Fit | Time window | Compatible fits | Reconstructions within 2% |
+| Fit | Time window | Compatible fits | Strict reconstructions within 2% |
 |---|---|---:|---:|
 | Three-term fit | $[10^{-4},\,2\cdot10^{-4}]$ | 51 | 36 |
 | With two-term Weyl correction | $[10^{-4},\,2\cdot10^{-4}]$ | 70 | 48 |
 | Three-term fit, shifted window | $[0.005,\,0.01]$ | 97 | 97 |
 
-The last row was the best window in a sweep on those same triangles. One of triangles in the set shows what the shift can do in a single case. On the original window $t\_{min}\lambda_K \approx 11.13$, the fitted corner coefficient was incompatible with a triangle, and the isosceles fallback gave $24.86\%$ error. Shifting to time interval $[2.5\cdot 10^{-4}, 5 \cdot 10^{-4}]$ raised the cutoff exponent to $27.83$. The same eigenvalues then gave a strict scalene reconstruction with $0.0068\%$ eror. Here the incompatible fit diagnosed a problem with the window. Changing the times was enough to recover the shape.
+The window in the last row gave the highest pass count for strict inversion in an exploratory sweep over those same triangles. One triangle from the set shows how a shift can change the fit. In the original window, $t\_{min}\lambda_K \approx 11.13$. The fitted corner coefficient was incompatible with a triangle, and the isosceles fallback gave a relative error of $24.86\%$. Shifting to the interval $[2.5\cdot 10^{-4}, 5 \cdot 10^{-4}]$ raised the cutoff exponent to $27.83$. With the same eigenvalues, strict inversion then recovered a scalene triangle with a relative error of $0.0068\%$.
 
 <d-figure>
   <iframe
