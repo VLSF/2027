@@ -1,9 +1,10 @@
 ---
 layout: distill
-title: Hearing the shape of a drum with deep generative models
-description: Your blog post's abstract.
-  Please add your abstract or summary here and not in the main body of your text.
-  Do not include math/latex or hyperlinks.
+title: You Can Hear the Shape of a Drum with Deep Learning*
+description: >-
+  *after redefining a few terms in this sentence<br>
+  Using Mark Kac's famous question—“Can one hear the shape of a drum?”—we give an accessible introduction to inverse problems through the lens of deep learning. Because inverse problems often lack a unique answer, we first have to clarify what a solution even means. That leads directly to regularization and the probabilistic approach. Along the way, we showcase everything from basic regression and optimization to Metropolis-Hastings, conditional diffusion, flow matching, and guided generation.
+
 date: 2027-04-30
 future: true
 htmlwidgets: true
@@ -30,7 +31,7 @@ bibliography: 2027-04-30-deep-drums.bib
 #   - please use this format rather than manually creating a markdown table of contents.
 toc:
   - name: Introduction
-  - name: Can one hear the shape of a drum?
+  - name: Can One Hear the Shape of a Drum?
   - name: Parametrizations, symmetries and architectures
   - name: "Warm-up: hearing triangular drums"
   - name: Isospectral drums of Buser, Conway, Doyle, and Semmler
@@ -118,7 +119,7 @@ While the inverse problem is notoriously difficult, the forward problem is fairl
 <details class="tech-details" style="background: rgba(120, 140, 220, 0.12) !important; background-color: rgba(120, 140, 220, 0.12) !important; border: none !important; border-radius: 6px !important; padding: 0.75rem 0.75rem !important;" markdown="1">
 <summary style="background: transparent !important; background-color: transparent !important; cursor: pointer; font-weight: 400;">Solution of the forward problem: computing the spectrum of the drum from its boundary</summary>
 
-Let $$\Gamma$$ be the polygon enclosed by the drum's boundary. We start with $$-\Delta u = \lambda u$$ in $$\Gamma$$ and $$u=0$$ on $$\partial \Gamma$$. $$\Gamma$$ is divided into triangles. For each interior mesh vertex $$p_i$$, we define a basis function $$\psi_i$$ by setting its value to one at $$p_i$$, zero at every other vertex, and linearly interpolating those values over each triangle. Function $$\psi_i$$ is continuous across the mesh, since along the shared edge both triangles interpolate the same two endpoint values. Along the boundary it vanishes because the values at both endpoints of every boundary edge are zero. 
+Let $$\Gamma$$ be the polygon enclosed by the drum's boundary. We start with $$-\Delta u = \lambda u$$ in $$\Gamma$$ and $$u=0$$ on $$\partial \Gamma$$. $$\Gamma$$ is divided into triangles. For each interior mesh vertex $$p_i$$, we define a basis function $$\psi_i$$ by setting its value to one at $$p_i$$, zero at every other vertex, and linearly interpolating those values over each triangle. Function $$\psi_i$$ is continuous across the mesh, since along the shared edge both triangles interpolate the same two endpoint values. Along the boundary it vanishes because the values at both endpoints of every boundary edge are zero.
 
 We approximate a vibration mode $$u$$ by a linear combination of these basis functions,
 
@@ -201,7 +202,7 @@ To keep things simple, we define a drum's shape as a polygon, a list of points $
   <iframe
     src="{{ 'assets/html/2027-04-30-deep-drums/connect-the-dots.html' | relative_url }}"
       width="100%"
-      height="370"
+      height="365"
     style="border: none; overflow: hidden; border-radius: 8px;"
     loading="lazy"
     title="connect-the-dots parametrisation">
@@ -214,7 +215,7 @@ The parametrization is non-unique: one can apply a cyclic permutation to the poi
   <iframe
     src="{{ 'assets/html/2027-04-30-deep-drums/connect-the-dots-moons.html' | relative_url }}"
       width="100%"
-      height="370"
+      height="365"
     style="border: none; overflow: hidden; border-radius: 8px;"
     loading="lazy"
     title="connect-the-dots parametrisation">
@@ -354,7 +355,7 @@ A portion of the dataset is shown below.
   <iframe
     src="{{ 'assets/html/2027-04-30-deep-drums/triangles-dataset.html' | relative_url }}"
       width="100%"
-      height="390"
+      height="370"
     style="border: none; overflow: hidden; border-radius: 8px;"
     loading="lazy"
     title="dataset with triangular drums">
@@ -479,6 +480,10 @@ Let's compare the three methods in an obligatory conference table. The metrics w
 | optim., learned, $M=900$ | $0.180$ | $3.679$ | $5.233$ | $77.987$ | $0.673 \text{ s}$ |
 | optim., learned, $M=5000$ | $\underline{0.121}$ | $\underline{0.723}$ | $\underline{2.669}$ | $\underline{23.268}$ | $\underline{0.672 \text{ s}}$|
 
+<div class="caption">
+    Relative error (%) is measured as $\| \text{predicted drum} - \text{target drum}\| / \| \text{target drum} \|$.
+</div>
+
 Frustratingly enough, both regression and optimization work well! The difficulty of inverse problems is nowhere to be seen. The reason is that for triangles, the inverse problem is well-posed.
 
 <details class="tech-details" style="background: rgba(120, 140, 220, 0.12) !important; background-color: rgba(120, 140, 220, 0.12) !important; border: none !important; border-radius: 6px !important; padding: 0.75rem 0.75rem !important;" markdown="1">
@@ -582,31 +587,98 @@ Even though this task is well-posed, deep learning is still useful here. The mai
 
 ## Isospectral drums of Buser, Conway, Doyle, and Semmler
 
-<d-cite key="gordon1996you"></d-cite>
-
-<d-cite key="buser2010some"></d-cite>
+Triangles failed us, so we will build a dedicated adversarial dataset. We begin with the observation that the Gordon, Webb, and Wolpert isospectral drums can be folded from a single triangle <d-cite key="gordon1996you"></d-cite>. In the starting frame below, its sides are marked in red, green, and blue. Buser, Conway, Doyle, and Semmler showed in <d-cite key="buser2010some"></d-cite> that the pair remains isospectral even if this triangle is distorted—the animation illustrates one such family of shapes.
 
 <d-figure>
   <iframe
     src="{{ 'assets/html/2027-04-30-deep-drums/gww_animation.html' | relative_url }}"
       width="100%"
-      height="450"
+      height="445"
     style="border: none; overflow: hidden; border-radius: 8px;"
     loading="lazy"
     title="smooth parametric family of GWW drums">
   </iframe>
 </d-figure>
 
+This property suggests a recipe to construct a dataset with baked-in non-uniqueness: (i) sample an arbitrary triangle; (ii) fold it in two prescribed ways to get the GWW I and II drums; (iii) select one drum at random and add it to the training set. A few isospectral pairs used to generate the dataset are shown below.
+
 <d-figure>
   <iframe
     src="{{ 'assets/html/2027-04-30-deep-drums/BCDS-dataset.html' | relative_url }}"
       width="100%"
-      height="390"
+      height="370"
     style="border: none; overflow: hidden; border-radius: 8px;"
     loading="lazy"
     title="dataset with BCDS drums">
   </iframe>
 </d-figure>
+
+Regression is already familiar, so why not try it first?
+
+**Regression again**
+
+To take non-uniqueness into account, we slightly alter the metrics and report the relative error to the **closer** of the two isospectral drums, normalized by the relative distance between them. As a reference, we also report the same metrics for a predictor that always outputs the average of the GWW pair.
+
+| | min (%) | median (%) | mean (%) | max (%) |
+| :---: | :---: | :---: | :---: | :---: |
+| regression | $1.32$ | $30.71$ | $29.54$ | $615.79$ |
+| average drum | $6.29$ | $39.84$ | $40.51$ | $640.11$ |
+
+<div class="caption">
+    Error (%) is measured as $\min\limits_{i=1, 2}\,e(\text{predicted}, \text{target}_i) / e(\text{target}_1, \text{target}_2)$ where $e$ is a relative error.
+</div>
+
+At last, we got something interesting: regression failed! The performance is close to the average predictor. This becomes especially clear if we look at the regression outputs.
+
+<d-figure>
+  <iframe
+    src="{{ 'assets/html/2027-04-30-deep-drums/gww_three_drums_samples.html' | relative_url }}"
+    width="100%"
+    height="290"
+    style="border: none; overflow: hidden; border-radius: 8px;"
+    loading="lazy"
+    title="isospectral pair and the drum predicted by regression">
+  </iframe>
+</d-figure>
+
+Most of the time, regression leads to a blurry average between the two drums, even though it was never exposed to both of them during training.
+
+To explain this behavior, it is useful to build a conceptual model of our dataset.
+
+<d-figure>
+  <iframe
+    src="{{ 'assets/html/2027-04-30-deep-drums/conceptual_picture_reg.html' | relative_url }}"
+    width="50%"
+    height="315"
+    style="border: none; overflow: hidden; border-radius: 8px; display: block; margin: 0 auto;"
+    loading="lazy"
+    title="conceptual model of the isospectral dataset">
+  </iframe>
+</d-figure>
+
+The relation between drum shape and spectrum is given by a parabola lying on its side: the shape uniquely defines the spectrum, but the same spectrum corresponds to exactly two drums, unless we reach a special point where these two drums coincide. The red points are the drums alternating between GWW I and GWW II that we observe and use to train the model. Notice that the fitted curve (red line) produces a blurry prediction each time it crosses the space between the branches. At these points, the predicted shape does not correspond to either of the isospectral drums.
+
+A natural solution then is to encourage the model to consistently prefer one drum from the pair—or to impose a prior on what kind of shape we want. This approach is known as *regularization*.
+
+**Regularization**
+
+The most well-known example is, perhaps, a Tikhonov regularization for linear problems.
+
+| | min (%) | median (%) | mean (%) | max (%) |
+| :---: | :---: | :---: | :---: | :---: |
+| regression | $1.32$ | $30.71$ | $29.54$ | $615.79$ |
+| angle reg. | $0.88$ | $18.64$ | $20.98$ | $\underline{52.10}$ |
+| GWW prior and area reg. | $\boldsymbol{0.11}$ | $\underline{3.19}$ | $\underline{8.03}$ | $53.60$ |
+| perfect reg. | $\underline{0.12}$ | $\boldsymbol{0.38}$ | $\boldsymbol{0.50}$ | $\boldsymbol{4.73}$ |
+
+<div class="caption">
+    Error (%) is measured as $\min\limits_{i=1, 2}\,e(\text{predicted}, \text{target}_i) / e(\text{target}_1, \text{target}_2)$ where $e$ is a relative error.
+</div>
+
+The idea of the regularization is to make solution unique. Instead one may want to keep all admissible solutions. One way to do that is a probabilistic or Bayesian formulation.
+
+**Probabilistic approach**
+
 
 ## Triangular drums with incomplete information
 
