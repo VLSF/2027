@@ -3,7 +3,7 @@ layout: distill
 title: You Can Hear the Shape of a Drum with Deep Learning*
 description: >-
   *after redefining a few terms in this sentence<br>
-  Using Mark Kac's famous question—“Can one hear the shape of a drum?”—we give an accessible introduction to inverse problems through the lens of deep learning. Because inverse problems often lack a unique answer, we first have to clarify what a solution even means. That leads directly to regularization and the probabilistic approach. Along the way, we showcase everything from basic regression and optimization to Metropolis-Hastings, conditional diffusion, flow matching, and guided generation.
+  Using Mark Kac's famous question—“Can one hear the shape of a drum?”—we give an accessible introduction to inverse problems through the lens of deep learning. Because inverse problems often lack a unique answer, we first have to clarify what a solution even means. That leads directly to regularization and probabilistic approaches, which we explore through methods ranging from basic regression and optimization to Metropolis-Hastings, conditional diffusion, flow matching, and guided generation.
 
 date: 2027-04-30
 future: true
@@ -504,7 +504,7 @@ Shape optimization using a surrogate trained on $5000$ samples.
 
 Let's compare the three methods in an obligatory conference table. The metrics we care about are relative reconstruction error (in percent) and inference time.
 
-| | min (%) | median (%) | mean (%) | max (%) | time per sample |
+| method | min (%) | median (%) | mean (%) | max (%) | time per sample |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | regression | $\boldsymbol{0.100}$ | $\boldsymbol{0.574}$ | $\boldsymbol{0.663}$ | $\boldsymbol{2.477}$ | $\boldsymbol{3 \textbf{ ms}}$ |
 | optimization, exact | $0.340$ | $1.626$ | $11.426$ | $269.291$ | $12.561 \text{ s}$ |
@@ -648,7 +648,15 @@ Regression is already familiar, so why not try it first?
 
 **Regression again**
 
-To take non-uniqueness into account, we slightly alter the metrics and report the relative error to the **closer** of the two isospectral drums, normalized by the relative distance between them. As a reference, we also report the same metrics for a predictor that always outputs the average of the GWW pair.
+To take non-uniqueness into account, we slightly alter the metric and report the relative error to the **closer** of the two isospectral drums, normalized by the relative distance between them:<d-footnote>To make the error well-defined, we consider only samples with $e(\text{target}_1, \text{target}_2)\geq 0.1$.</d-footnote>
+
+$$
+e_{\text{best}} = \min\limits_{i=1, 2}\left(\frac{e(\text{predicted}, \text{target}_i)}{e(\text{target}_1, \text{target}_2)}\right), \text{ where } e(A, B) = \frac{\left\|A - B\right\|}{\left\|B\right\|}.
+$$
+
+Even with this favorable metric, regression gets $\approx 27\%$ on average—not far from the $\approx 41\%$ scored by a naive predictor that always outputs the average of the two drums. Looking at the regression outputs below, we can directly see that it produces a blurry average between the two drums, even though only one of them was available during training.
+
+<!-- As a reference, we also report the same metrics for a predictor that always outputs the average of the GWW pair.
 
 | | min (%) | median (%) | mean (%) | max (%) |
 | :---: | :---: | :---: | :---: | :---: |
@@ -659,7 +667,7 @@ To take non-uniqueness into account, we slightly alter the metrics and report th
     Error (%) is measured as $\min\limits_{i=1, 2}\,e(\text{predicted}, \text{target}_i) / e(\text{target}_1, \text{target}_2)$ where $e$ is a relative error.
 </div>
 
-At last, we got something interesting: regression failed! The performance is close to the average predictor. This becomes especially clear if we look at the regression outputs.
+At last, we got something interesting: regression failed! The performance is close to the average predictor. This becomes especially clear if we look at the regression outputs. -->
 
 <d-figure>
   <iframe
@@ -672,9 +680,9 @@ At last, we got something interesting: regression failed! The performance is clo
   </iframe>
 </d-figure>
 
-Most of the time, regression leads to a blurry average between the two drums, even though it was never exposed to both of them during training.
+<!-- Most of the time, regression leads to a blurry average between the two drums, even though it was never exposed to both of them during training. -->
 
-To explain this behavior, it is useful to build a conceptual model of our dataset.
+To explain this behavior, it is useful to build a conceptual model of our dataset, shown in the figure below. The relation between drum shape and spectrum is given by a parabola lying on its side: the shape uniquely defines the spectrum, but the same spectrum corresponds to exactly two drums, unless we reach a special point where these two drums coincide. The red points are the drums alternating between GWW I and GWW II that we observe and use to train the model.
 
 <d-figure>
   <iframe
@@ -687,7 +695,8 @@ To explain this behavior, it is useful to build a conceptual model of our datase
   </iframe>
 </d-figure>
 
-The relation between drum shape and spectrum is given by a parabola lying on its side: the shape uniquely defines the spectrum, but the same spectrum corresponds to exactly two drums, unless we reach a special point where these two drums coincide. The red points are the drums alternating between GWW I and GWW II that we observe and use to train the model. Notice that the fitted curve (red line) produces a blurry prediction each time it crosses the space between the branches. At these points, the predicted shape does not correspond to either of the isospectral drums.
+
+Notice that the fitted curve (red line) produces a blurry prediction each time it crosses the space between the branches. At these points, the predicted shape does not correspond to either of the isospectral drums.
 
 A natural solution then is to encourage the model to consistently prefer one drum from the pair—or to impose a prior on what kind of shape we want. This approach is known as *regularization*.
 
@@ -695,21 +704,41 @@ A natural solution then is to encourage the model to consistently prefer one dru
 
 The most well-known example is, perhaps, a Tikhonov regularization for linear problems.
 
-| | min (%) | median (%) | mean (%) | max (%) |
+| method | min (%) | median (%) | mean (%) | max (%) |
 | :---: | :---: | :---: | :---: | :---: |
-| regression | $1.32$ | $30.71$ | $29.54$ | $615.79$ |
-| angle reg. | $0.88$ | $18.64$ | $20.98$ | $\underline{52.10}$ |
-| GWW prior and area reg. | $\boldsymbol{0.11}$ | $\underline{3.19}$ | $\underline{8.03}$ | $53.60$ |
-| perfect reg. | $\underline{0.12}$ | $\boldsymbol{0.38}$ | $\boldsymbol{0.50}$ | $\boldsymbol{4.73}$ |
+| average drum | $6.29$ | $40.83$ | $40.65$ | $87.20$ |
+| regression | $1.32$ | $29.95$ | $26.99$ | $50.70$ |
+| angle regularization | $6.29$ | $40.83$ | $40.65$ | $87.20$ |
+| GWW prior and area regularization | $0.11$ | $3.19$ | $8.03$ | $53.60$ |
+| perfect regularization |$0.12$ | $0.38$ | $0.50$ | $4.73$ |
 
 <div class="caption">
-    Error (%) is measured as $\min\limits_{i=1, 2}\,e(\text{predicted}, \text{target}_i) / e(\text{target}_1, \text{target}_2)$ where $e$ is a relative error.
+    Relative error to the closer of the two isospectral drums (%) for regression, realistic and perfect regularisations.
 </div>
 
 The idea of the regularization is to make solution unique. Instead one may want to keep all admissible solutions. One way to do that is a probabilistic or Bayesian formulation.
 
 **Probabilistic approach**
 
+<d-figure>
+  <iframe
+    src="{{ 'assets/html/2027-04-30-deep-drums/gww_diffusion_CFG_samples_shift.html' | relative_url }}"
+    width="100%"
+    height="290"
+    style="border: none; overflow: hidden; border-radius: 8px;"
+    loading="lazy"
+    title="isospectral pair and the drum predicted by CFG diffusion">
+  </iframe>
+</d-figure>
+
+Relative errors for probabilistic methods are averaged over $20$ draws.
+
+| method | min (%) | median (%) | mean (%) | max (%) |
+| :---: | :---: | :---: | :---: | :---: |
+| best regularization | $0.11$ | $3.19$ | $8.03$ | $53.60$ |
+| conditional flow matching | $0.76$ | $3.10$ | $4.86$ | $71.51$ |
+| conditional diffusion | $0.53$ | $1.50$ | $2.77$ | $38.22$ |
+| diffusion CFG | $0.53$ | $1.58$ | $2.93$ | $31.14$ |
 
 ## Triangular drums with incomplete information
 
