@@ -656,19 +656,6 @@ $$
 
 Even with this favorable metric, regression gets $\approx 27\%$ on average—not far from the $\approx 41\%$ scored by a naive predictor that always outputs the average of the two drums. Looking at the regression outputs below, we can directly see that it produces a blurry average between the two drums, even though only one of them was available during training.
 
-<!-- As a reference, we also report the same metrics for a predictor that always outputs the average of the GWW pair.
-
-| | min (%) | median (%) | mean (%) | max (%) |
-| :---: | :---: | :---: | :---: | :---: |
-| regression | $1.32$ | $30.71$ | $29.54$ | $615.79$ |
-| average drum | $6.29$ | $39.84$ | $40.51$ | $640.11$ |
-
-<div class="caption">
-    Error (%) is measured as $\min\limits_{i=1, 2}\,e(\text{predicted}, \text{target}_i) / e(\text{target}_1, \text{target}_2)$ where $e$ is a relative error.
-</div>
-
-At last, we got something interesting: regression failed! The performance is close to the average predictor. This becomes especially clear if we look at the regression outputs. -->
-
 <d-figure>
   <iframe
     src="{{ 'assets/html/2027-04-30-deep-drums/gww_three_drums_samples.html' | relative_url }}"
